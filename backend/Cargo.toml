@@ -39,5 +39,5 @@ jsonwebtoken = { version = "9.3", default-features = false }
 argon2 = "0.5"
 
 # Quantum-Inspired Optimization (Monte Carlo & Probabilistic for Cart/Inventory)
-rand = "0.8"
+rand = "0.10"
 nalgebra = "0.33"
