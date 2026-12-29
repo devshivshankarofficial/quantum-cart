@@ -7,7 +7,7 @@ use serde_json::json;
 #[derive(Error, Debug)]
 pub enum AppError {
     #[error("Database operation failed: {0}")]
-    Database(#[from] sqlx::Error),
+    Database(#[from] sqlx_core::Error),
     
     #[error("Insufficient stock for product {0}")]
     OutOfStock(String),

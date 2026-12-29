@@ -4,8 +4,8 @@ use crate::domains::order::commands::CheckoutCommand;
 use crate::domains::order::events::TransactionCompletedEvent;
 use crate::domains::pricing::quantum::optimize_cart_pricing;
 use crate::shared::errors::AppError;
-use sqlx::PgPool;
-use sqlx::Row;
+use sqlx_core::{query::query, row::Row};
+use sqlx_postgres::PgPool;
 use tracing::error;
 use uuid::Uuid;
 
@@ -29,7 +29,7 @@ impl CheckoutCommandHandler {
         } = command;
 
         // Start a transaction: check stock, deduct, insert transaction record.
-        let result = sqlx::query(
+        let result = query(
             r#"
             WITH stock_check AS (
                 SELECT stock_level FROM inventory WHERE product_id = $1 FOR UPDATE
@@ -74,7 +74,7 @@ impl CheckoutCommandHandler {
 
                 // Persist the event to the event_store (or audit_logs for now).
                 // We'll use the audit_logs table as a placeholder until we have a full event store implementation.
-                sqlx::query(
+                query(
                     r#"
                     INSERT INTO audit_logs (entity_type, entity_id, action, payload)
                     VALUES ('transaction', $1, 'completed', $2)
@@ -129,7 +129,7 @@ impl CheckoutCommandHandler {
         );
 
         // Persist the fallback event as well.
-        sqlx::query(
+        query(
             r#"
             INSERT INTO audit_logs (entity_type, entity_id, action, payload)
             VALUES ('transaction', $1, 'completed_fallback', $2)

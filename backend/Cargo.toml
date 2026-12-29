@@ -20,7 +20,11 @@ uuid = { version = "1.8.0", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 
 # Enterprise Database & Caching
-sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json"] }
+# Use the matched PostgreSQL driver and core directly: the SQLx facade can
+# resolve unused MySQL/SQLite dependencies into Cargo.lock.
+# Keep these in lockstep; update and test both together.
+sqlx-core = { version = "=0.8.6", default-features = false, features = ["_rt-tokio", "_tls-rustls-ring-webpki", "chrono", "uuid", "json"] }
+sqlx-postgres = { version = "=0.8.6", default-features = false, features = ["chrono", "uuid", "json"] }
 redis = { version = "0.25.3", features = ["tokio-comp"] }
 
 # Observability & Tracing
