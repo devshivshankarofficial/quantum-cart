@@ -15,6 +15,8 @@
 
 ---
 
+**Quick links:** [Run locally](#run-locally) | [API surface](#api-surface) | [Architecture](ARCHITECTURE.md) | [Contributing](CONTRIBUTING.md)
+
 ## What Is QuantumCart?
 
 QuantumCart is an experimental, production-oriented e-commerce backend built with **Rust**, **Axum**, **PostgreSQL**, and **Redis**. It combines practical backend architecture with a research-style pricing layer that uses **quantum-inspired optimization** for demand forecasting, dynamic pricing, and cart-level strategy simulation.
