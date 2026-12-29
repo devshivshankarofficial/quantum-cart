@@ -1,9 +1,9 @@
 # Multi-stage build for QuantumCart Backend
-FROM rust:1-slim AS builder
+FROM rust:1.101.0-slim-bookworm AS builder
 
 WORKDIR /app
 COPY . .
-RUN cargo build --release --bin quantum_cart_server
+RUN cargo build --locked --release --bin quantum_cart_server
 
 FROM debian:bookworm-slim
 LABEL org.opencontainers.image.title="QuantumCart Backend"

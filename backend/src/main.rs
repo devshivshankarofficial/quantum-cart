@@ -10,9 +10,11 @@ use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
 use quantum_cart::domains::order::commands::CheckoutCommand;
 use quantum_cart::domains::order::service::CheckoutCommandHandler;
 use quantum_cart::domains::pricing::quantum::{generate_prediction, optimize_cart_pricing, predict_quantum_demand};
+use quantum_cart::shared::config::AppConfig;
 use quantum_cart::shared::models::{CheckoutRequest, Inventory, Product};
 use serde_json::json;
-use sqlx::{postgres::PgPoolOptions, Row};
+use sqlx_core::{query::query, row::Row};
+use sqlx_postgres::{PgPool, PgPoolOptions};
 use std::{sync::Arc, time::Duration};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use tracing::{error, info, warn, Level};
@@ -21,7 +23,7 @@ use uuid::Uuid;
 
 #[derive(Clone)]
 struct AppState {
-    db: Option<sqlx::PgPool>,
+    db: Option<PgPool>,
     redis_client: Option<redis::Client>,
     jwt_secret: String,
     require_auth: bool,
@@ -31,14 +33,12 @@ struct AppState {
 async fn main() {
     init_tracing();
 
-    let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/quantumcart".to_string());
-    let redis_url = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1/".to_string());
-    let jwt_secret = std::env::var("JWT_SECRET")
-        .unwrap_or_else(|_| "dev-secret-change-me-before-production".to_string());
-    let require_auth = std::env::var("REQUIRE_AUTH")
-        .map(|value| value == "true" || value == "1")
-        .unwrap_or(false);
+    let AppConfig {
+        database_url,
+        redis_url,
+        jwt_secret,
+        require_auth,
+    } = AppConfig::from_env();
 
     let db_pool = match PgPoolOptions::new()
         .max_connections(25)
@@ -146,7 +146,7 @@ async fn health_check(State(state): State<Arc<AppState>>) -> impl IntoResponse {
 
 async fn get_products(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     if let Some(pool) = &state.db {
-        match sqlx::query(
+        match query(
             r#"
             SELECT product_id, vendor_id, title, description, price::float8 AS price,
                    currency, three_d_model_url
@@ -182,7 +182,7 @@ async fn get_products(State(state): State<Arc<AppState>>) -> impl IntoResponse {
 
 async fn get_product_details(State(state): State<Arc<AppState>>, Path(id): Path<Uuid>) -> impl IntoResponse {
     if let Some(pool) = &state.db {
-        match sqlx::query(
+        match query(
             r#"
             SELECT product_id, vendor_id, title, description, price::float8 AS price,
                    currency, three_d_model_url
@@ -216,7 +216,7 @@ async fn get_product_details(State(state): State<Arc<AppState>>, Path(id): Path<
 
 async fn get_inventory(State(state): State<Arc<AppState>>, Path(product_id): Path<Uuid>) -> impl IntoResponse {
     if let Some(pool) = &state.db {
-        match sqlx::query(
+        match query(
             r#"
             SELECT product_id, stock_level, predicted_demand
             FROM inventory
@@ -286,7 +286,7 @@ async fn plugin_import(
     ExtractJson(data): ExtractJson<serde_json::Value>,
 ) -> impl IntoResponse {
     if let Some(pool) = &state.db {
-        if let Err(error) = sqlx::query(
+        if let Err(error) = query(
             "INSERT INTO audit_logs (entity_type, entity_id, action, payload) VALUES ('import', gen_random_uuid(), 'plugin', $1)",
         )
         .bind(data)
@@ -305,7 +305,7 @@ async fn vendor_webhook(
     ExtractJson(event): ExtractJson<serde_json::Value>,
 ) -> impl IntoResponse {
     if let Some(pool) = &state.db {
-        if let Err(error) = sqlx::query(
+        if let Err(error) = query(
             "INSERT INTO audit_logs (entity_type, entity_id, action, payload) VALUES ('webhook', gen_random_uuid(), 'vendor_update', $1)",
         )
         .bind(event)

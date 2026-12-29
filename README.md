@@ -15,6 +15,8 @@
 
 ---
 
+**Quick links:** [Run locally](#run-locally) | [API surface](#api-surface) | [Architecture](ARCHITECTURE.md) | [Contributing](CONTRIBUTING.md)
+
 ## What Is QuantumCart?
 
 QuantumCart is an experimental, production-oriented e-commerce backend built with **Rust**, **Axum**, **PostgreSQL**, and **Redis**. It combines practical backend architecture with a research-style pricing layer that uses **quantum-inspired optimization** for demand forecasting, dynamic pricing, and cart-level strategy simulation.
@@ -159,7 +161,7 @@ REQUIRE_AUTH=false
 RUST_LOG=info
 ```
 
-Set `REQUIRE_AUTH=true` when you want mutating endpoints to require JWT Bearer tokens.
+Set `REQUIRE_AUTH=true` when you want mutating endpoints to require JWT Bearer tokens. Strict mode requires a non-placeholder `JWT_SECRET` of at least 32 bytes; generate a random value (for example, `openssl rand -hex 32`) and set it through your deployment's secret configuration. The server will reject invalid authentication configuration at startup.
 
 ## Quantum-Inspired Pricing
 
