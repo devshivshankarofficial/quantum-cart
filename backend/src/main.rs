@@ -10,6 +10,7 @@ use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
 use quantum_cart::domains::order::commands::CheckoutCommand;
 use quantum_cart::domains::order::service::CheckoutCommandHandler;
 use quantum_cart::domains::pricing::quantum::{generate_prediction, optimize_cart_pricing, predict_quantum_demand};
+use quantum_cart::shared::config::AppConfig;
 use quantum_cart::shared::models::{CheckoutRequest, Inventory, Product};
 use serde_json::json;
 use sqlx::{postgres::PgPoolOptions, Row};
@@ -31,14 +32,12 @@ struct AppState {
 async fn main() {
     init_tracing();
 
-    let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/quantumcart".to_string());
-    let redis_url = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1/".to_string());
-    let jwt_secret = std::env::var("JWT_SECRET")
-        .unwrap_or_else(|_| "dev-secret-change-me-before-production".to_string());
-    let require_auth = std::env::var("REQUIRE_AUTH")
-        .map(|value| value == "true" || value == "1")
-        .unwrap_or(false);
+    let AppConfig {
+        database_url,
+        redis_url,
+        jwt_secret,
+        require_auth,
+    } = AppConfig::from_env();
 
     let db_pool = match PgPoolOptions::new()
         .max_connections(25)

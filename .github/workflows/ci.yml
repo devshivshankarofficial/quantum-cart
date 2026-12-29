@@ -26,13 +26,21 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.101.0'
           components: rustfmt, clippy
 
       - name: Cache cargo artifacts
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend -> target
+
+      # Temporary lockfile recovery for this draft PR; remove once Cargo.lock is committed.
+      - name: Resolve candidate lockfile
+        shell: bash
+        run: |
+          cargo generate-lockfile
+          printf 'LOCKFILE_LENGTH:%s\n' "$(wc -c < Cargo.lock)"
+          base64 -w 76 Cargo.lock | sed 's/^/LOCKFILE_B64:/'
 
       - name: Compile check
         run: cargo check --all-targets --locked

@@ -1,5 +1,5 @@
 # Multi-stage build for QuantumCart Backend
-FROM rust:1.99.1-slim-bookworm AS builder
+FROM rust:1.101.0-slim-bookworm AS builder
 
 WORKDIR /app
 COPY . .

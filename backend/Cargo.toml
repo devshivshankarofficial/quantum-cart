@@ -20,7 +20,7 @@ uuid = { version = "1.8.0", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 
 # Enterprise Database & Caching
-sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json"] }
+sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "json"] }
 redis = { version = "0.25.3", features = ["tokio-comp"] }
 
 # Observability & Tracing
