@@ -7,6 +7,7 @@ on:
     branches: [main]
   schedule:
     - cron: "0 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,21 +21,15 @@ jobs:
         working-directory: backend
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache cargo artifacts
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend -> target
-
       - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
+        run: cargo +stable install cargo-audit --locked
 
-      - name: Refresh lockfile for audit
-        run: cargo generate-lockfile
-
-      - name: Audit dependencies
-        run: cargo audit
+      - name: Audit committed lockfile
+        run: cargo +stable audit --file Cargo.lock

@@ -15,11 +15,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Build backend image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./backend
           push: false
+          load: true
           tags: quantum-cart-backend:ci
+      - name: Verify container authentication configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          log=$(mktemp)
+          trap 'docker rm -f qc-invalid-auth qc-auth-smoke >/dev/null 2>&1 || true; rm -f "$log"' EXIT
+          set +e
+          timeout 15s docker run --name qc-invalid-auth --rm -e REQUIRE_AUTH=true quantum-cart-backend:ci >"$log" 2>&1
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ] || [ "$status" -eq 124 ] || ! grep -q 'JWT_SECRET' "$log"; then
+            echo "Strict mode did not reject missing JWT_SECRET at startup"
+            exit 1
+          fi
+          docker run --name qc-auth-smoke --rm -d -e REQUIRE_AUTH=true -e JWT_SECRET="$(openssl rand -hex 32)" -p 127.0.0.1:3000:3000 quantum-cart-backend:ci
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/health | grep -q '"auth_required":true'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST http://127.0.0.1:3000/api/v1/checkout)" = 401

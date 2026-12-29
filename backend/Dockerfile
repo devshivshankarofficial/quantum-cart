@@ -3,7 +3,7 @@ FROM rust:1.99.1-slim-bookworm AS builder
 
 WORKDIR /app
 COPY . .
-RUN cargo build --release --bin quantum_cart_server
+RUN cargo build --locked --release --bin quantum_cart_server
 
 FROM debian:bookworm-slim
 LABEL org.opencontainers.image.title="QuantumCart Backend"
