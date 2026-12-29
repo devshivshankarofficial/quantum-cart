@@ -34,14 +34,6 @@ jobs:
         with:
           workspaces: backend -> target
 
-      # Temporary lockfile recovery for this draft PR; remove once Cargo.lock is committed.
-      - name: Resolve candidate lockfile
-        shell: bash
-        run: |
-          cargo generate-lockfile
-          printf 'LOCKFILE_LENGTH:%s\n' "$(wc -c < Cargo.lock)"
-          base64 -w 76 Cargo.lock | sed 's/^/LOCKFILE_B64:/'
-
       - name: Compile check
         run: cargo check --all-targets --locked
 
